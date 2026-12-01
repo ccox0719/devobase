@@ -73,47 +73,6 @@ export function buildReaderOrder(lessons, today = new Date()) {
   return { entries, initialIndex: match < 0 ? 0 : match };
 }
 
-const css = `
-.reader-preview { position:fixed; inset:0; z-index:21000; overflow:auto; background:#f2ece0; color:#1e1a12; font-family:'Karla',sans-serif; }
-.reader-preview * { box-sizing:border-box; }
-.reader-preview .reader-top { max-width:760px; margin:auto; padding:18px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid #ddd5be; }
-.reader-preview button,.reader-preview select { font:inherit; background:#faf6ee; color:#4a4030; border:1px solid #ddd5be; border-radius:4px; padding:10px 12px; cursor:pointer; }
-.reader-preview button:disabled { opacity:.35; cursor:default; }
-.reader-preview .reader-page { max-width:680px; margin:0 auto; padding:34px 26px 90px; }
-.reader-preview .reader-kicker { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#b07d2a; text-align:center; }
-.reader-preview h1 { font:400 clamp(39px,8vw,64px)/1.07 'Cormorant Garamond',Georgia,serif; text-align:center; margin:16px 0; }
-.reader-preview .reader-title-mark { color:#43331f; font:600 clamp(24px,6vw,34px)/1 'Cormorant Garamond',Georgia,serif; white-space:nowrap; }
-.reader-preview .reader-ref { color:#7a6e58; text-align:center; margin-bottom:32px; }
-.reader-preview .reader-ref-list { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 9px; }
-.reader-preview button.reader-ref-link { background:transparent; border:0; padding:5px 4px; min-height:36px; color:#6f491d; text-decoration:underline; text-underline-offset:3px; }
-.reader-preview button.reader-ref-link:hover { color:#3e2712; background:#ebe1cc; }
-.reader-preview button.reader-ref-link:focus-visible { outline:2px solid #885d26; outline-offset:2px; }
-.reader-preview .scripture-dialog { width:min(620px,calc(100% - 28px)); max-width:none; max-height:88vh; max-height:88dvh; padding:0; margin:auto; color:#251e15; background:#faf6ee; border:1px solid #d6c6a4; border-radius:13px; box-shadow:0 20px 65px #251b1155; }
-.reader-preview .scripture-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
-.reader-preview .scripture-dialog::backdrop { background:#241b12a6; }
-.reader-preview .scripture-head { flex:none; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:18px 21px; border-bottom:1px solid #e4d9c3; }
-.reader-preview .scripture-head h2 { display:block; margin:3px 0 0; font-size:clamp(24px,6vw,32px); }
-.reader-preview .scripture-version { color:#75531f; font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
-.reader-preview .scripture-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:12px 21px 17px; }
-.reader-preview .scripture-body p { margin:10px 0; font-size:16px; line-height:1.65; }
-.reader-preview .scripture-body h3 { margin:14px 0 6px; font-size:16px; }
-.reader-preview .scripture-body sup { color:#805821; font-weight:700; margin-right:6px; }
-.reader-preview .scripture-foot { flex:none; padding:12px 21px; border-top:1px solid #e4d9c3; }
-.reader-preview .scripture-foot a { color:#6f491d; font-size:13px; }
-.reader-preview .reader-verse { padding:23px 20px; margin:0 0 35px; border-top:1px solid #d6c6a4; border-bottom:1px solid #d6c6a4; text-align:center; font:italic 400 26px/1.35 'Cormorant Garamond',Georgia,serif; }
-.reader-preview .reader-verse small { display:block; font:12px/1.6 'Karla',sans-serif; color:#7a6e58; margin-top:10px; }
-.reader-preview h2 { font:500 29px 'Cormorant Garamond',Georgia,serif; margin:24px 0 12px; display:flex; align-items:center; gap:12px; line-height:1.2; }
-.reader-preview h2 svg { color:#b07d2a; flex:0 0 24px; width:24px; height:24px; align-self:center; }
-.reader-preview .reader-prose p { font-size:17px; line-height:1.73; margin:0 0 16px; white-space:pre-wrap; }\n.reader-preview .reader-prose p:last-child { margin-bottom:0; }\n.reader-preview .reader-prose ul { padding-left:24px; margin:6px 0 16px; font-size:17px; line-height:1.73; }\n.reader-preview .reader-prose ul li { padding-left:2px; margin-bottom:3px; }
-.reader-preview ol { padding-left:23px; font-size:16px; line-height:1.73; }
-.reader-preview ol li { padding-left:2px; margin-bottom:14px; }
-.reader-preview .reader-divider { height:1px; background:#ddd5be; margin:30px 0 0; }
-.reader-preview .reader-nav { display:flex; justify-content:space-between; gap:12px; border-top:1px solid #ddd5be; margin-top:45px; padding-top:24px; }
-.reader-preview .reader-preview-banner { background:#e9dfc9; padding:12px 20px; text-align:center; font-size:12px; line-height:1.6; color:#4a4030; }
-.reader-preview .reader-select { max-width:100%; min-width:0; }
-@media (max-width:480px) { .reader-preview .reader-page { padding:26px 22px 80px; } .reader-preview .reader-top { flex-wrap:wrap; } .reader-preview .reader-prose p { font-size:16px; } }
-`;
-
 function addParagraphs(parent, value) {
   const holder = make('div', null, parent, 'reader-prose');
   const lines = String(value || '').replace(/[🌅🌄🌞☀️]/gu, '').split(/\r?\n/);
@@ -228,13 +187,44 @@ export async function mountReaderPreview({ client, userId }) {
   root.id = 'devobaseReaderPreview';
   root.setAttribute('role', 'region');
   root.setAttribute('aria-label', 'Daily Mercies devotional reader');
-  make('style', css, root);
-  make('div', 'PRIVATE READER EDITION · A devotional for each reading day', root, 'reader-preview-banner');
-  const top = make('div', null, root, 'reader-top');
-  make('div', 'Daily Mercies', top, 'reader-title-mark');
-  const chooser = make('select', null, top, 'reader-select');
-  chooser.setAttribute('aria-label', 'Choose a devotional');
+  const track = make('div', null, root, 'reader-progress-track');
+  track.setAttribute('aria-hidden','true');
+  const progress = make('div', null, track, 'reader-progress-bar');
+  function updateProgress() {
+    const remaining = root.scrollHeight - root.clientHeight;
+    progress.style.transform = 'scaleX(' + (remaining > 0 ? Math.min(1, Math.max(0, root.scrollTop / remaining)) : 0) + ')';
+  }
+  root.addEventListener('scroll', updateProgress, {passive:true});
+  const top = make('header', null, root, 'reader-top');
+  const brand = make('div', null, top, 'reader-brand');
+  const logo = make('img', null, brand);
+  logo.src = './assets/daily-mercies.svg';
+  logo.alt = '';
+  make('div', 'Daily Mercies', brand, 'reader-title-mark');
+  const tools = make('div', null, top, 'reader-tools');
+  const buttons = [
+    ['↥', 'Install Daily Mercies', 'install'],
+    ['◐', 'Toggle light or dark reading', 'theme'],
+  ];
+  for (const [symbol, label, key] of buttons) {
+    const button = make('button', symbol, tools, 'reader-tool');
+    button.type = 'button';
+    button.dataset.readerAction = key;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    if (key === 'install' && (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches)) button.hidden = true;
+  }
   const page = make('main', 'Loading your devotional library…', root, 'reader-page');
+  const picker = make('dialog', null, root, 'reader-box');
+  const pickerHeading = make('h2', 'Choose a devotional', picker);
+  pickerHeading.id = 'merciesPickerTitle';
+  picker.setAttribute('aria-labelledby', pickerHeading.id);
+  const chooser = make('select', null, picker);
+  chooser.setAttribute('aria-label', 'Choose a devotional');
+  chooser.autofocus = true;
+  const pickerClose = make('button','Close',picker,'reader-action');
+  pickerClose.type = 'button';
+  pickerClose.onclick = () => picker.close();
   const openReading = createScriptureDialog(root);
   try {
     const lessons = await loadOwnedLessons(client, userId);
@@ -247,6 +237,30 @@ export async function mountReaderPreview({ client, userId }) {
       option.value = String(i);
     });
     let position = initialIndex;
+    const dock = make('div', null, root, 'reader-bottom');
+    const nav = make('nav', null, dock, 'reader-nav');
+    nav.setAttribute('aria-label', 'Devotional entries');
+    const prev = make('button', '← Previous', nav);
+    const jump = make('button', null, nav, 'reader-jump');
+    const next = make('button', 'Next →', nav);
+    for (const button of [prev,jump,next]) button.type = 'button';
+    jump.setAttribute('aria-label','Open the day picker');
+    jump.setAttribute('aria-haspopup','dialog');
+    jump.onclick = () => picker.showModal();
+    prev.onclick = () => go(position - 1);
+    next.onclick = () => go(position + 1);
+    chooser.onchange = () => {
+      const selected = Number(chooser.value);
+      picker.close();
+      go(selected);
+    };
+    function go(index) {
+      if (index < 0 || index >= entries.length) return;
+      position = index;
+      render();
+      root.scrollTop = 0;
+      updateProgress();
+    }
     function render() {
       const { lesson, suggestion } = entries[position];
       chooser.value = String(position);
@@ -266,30 +280,25 @@ export async function mountReaderPreview({ client, userId }) {
         const quote = make('blockquote', '“' + verse + '”', page, 'reader-verse');
         addScriptureReferences(make('small', null, quote), meta.keyVerseRef || lesson.key_verse_ref, openReading);
       }
-      const section = (heading, content, numbered = false) => {
+      const section = (heading, content, numbered = false, isThought = false) => {
         if (!content || (Array.isArray(content) && !content.length)) return;
-        make('div', null, page, 'reader-divider');
-        const headingNode = make('h2', null, page);
+        const block = make('section', null, page, isThought ? 'reader-thought' : undefined);
+        const headingNode = make('h2', null, block);
         headingNode.append(sectionIcon(heading));
         make('span', heading, headingNode);
         if (numbered) {
-          const ol = make('ol', null, page);
+          const ol = make('ol', null, block);
           for (const question of content) make('li', question, ol);
-        } else addParagraphs(page, content);
+        } else addParagraphs(block, content);
       };
-      section('Devotional Thought', sections.devotional);
+      section('Devotional Thought', sections.devotional, false, true);
       section('Reflection Questions', sections.numberedQuestions, true);
       section('Application', sections.application);
       section('Prayer', sections.prayer);
-      const nav = make('div', null, page, 'reader-nav');
-      const prev = make('button', '← Previous', nav);
-      const next = make('button', 'Next →', nav);
+      jump.textContent = suggestion ? 'Day ' + suggestion.day : 'Choose day';
       prev.disabled = position === 0;
       next.disabled = position === entries.length - 1;
-      prev.onclick = () => { position--; render(); root.scrollTo(0,0); };
-      next.onclick = () => { position++; render(); root.scrollTo(0,0); };
     }
-    chooser.onchange = () => { position = Number(chooser.value); render(); root.scrollTo(0,0); };
     render();
   } catch (err) {
     if (root.isConnected) page.textContent = 'Daily Mercies could not load: ' + (err?.message || 'Unknown error');

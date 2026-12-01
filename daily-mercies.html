@@ -2,26 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f2ece0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f3f8">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <link rel="icon" href="./assets/favicon-32.png">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Karla:wght@400;500;600;700&amp;display=swap">
+  <meta name="apple-mobile-web-app-title" content="Daily Mercies">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/svg+xml" href="./assets/daily-mercies.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/daily-mercies-180.png">
+  <link rel="manifest" href="./daily-mercies.webmanifest">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;0,600;1,400;1,500&amp;family=Source+Sans+3:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="./book-export/daily-mercies.css">
   <title>Daily Mercies | DevoBase</title>
-  <style>
-    body { margin:0; padding:24px; background:#f2ece0; color:#251e15; font:16px/1.6 Karla, sans-serif; }
-    .reader-message { text-align:center; max-width:560px; margin:12vh auto 0; }
-    .reader-message h1 { font:500 clamp(42px,9vw,60px)/1.1 'Cormorant Garamond',Georgia,serif; margin:0 0 12px; }
-  </style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <main id="readerMessage" class="reader-message">
+    <img src="./assets/daily-mercies.svg" alt="">
     <h1>Daily Mercies</h1>
-    <p id="readerStatus" role="status">Opening the private reader…</p>
+    <p id="readerStatus" role="status">Opening the reader…</p>
+    <form id="readerSignIn" hidden>
+      <label for="readerEmail">Email</label>
+      <input id="readerEmail" type="email" autocomplete="username" required>
+      <label for="readerPassword">Password</label>
+      <input id="readerPassword" type="password" autocomplete="current-password" required>
+      <button class="reader-action" type="submit">Sign in to Daily Mercies</button>
+    </form>
+    <button class="reader-action" type="button" data-reader-action="install">Install on iPhone</button>
     <noscript><p>JavaScript is needed to open the reader.</p></noscript>
   </main>
+  <dialog id="readerInstall" class="reader-box" aria-labelledby="readerInstallTitle">
+    <h2 id="readerInstallTitle">Add Daily Mercies to your iPhone</h2>
+    <ol>
+      <li>Open this page in <strong>Safari</strong>.</li>
+      <li>Tap <strong>Share</strong>. If it isn’t visible, open Safari’s Page Menu first.</li>
+      <li>Tap <strong>Add to Home Screen</strong>.</li>
+      <li>Turn on <strong>Open as Web App</strong> if offered, then tap <strong>Add</strong>.</li>
+    </ol>
+    <p>Look for the plum sunrise icon. Sign in with your existing DevoBase account if prompted.</p>
+    <form method="dialog"><button class="reader-action" type="submit">Done</button></form>
+  </dialog>
   <script type="module" src="./book-export/daily-mercies.js"></script>
 </body>
 </html>

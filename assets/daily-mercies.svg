@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Daily Mercies sunrise">
+  <defs><linearGradient id="plum" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#663861"/><stop offset="1" stop-color="#36243f"/></linearGradient></defs>
+  <path fill="url(#plum)" d="M0 0h512v512H0z"/>
+  <g stroke="#efc2dd" stroke-width="15" stroke-linecap="round" fill="none">
+    <path d="M256 132v25m-82-4 16 20m148-20-16 20m-194 22 24 13m232-13-24 13"/>
+    <path d="M190 247a66 66 0 0 1 132 0"/>
+  </g>
+  <path d="M116 268c46-3 104 14 140 53 36-39 94-56 140-53v72c-51-2-102 17-140 46-38-29-89-48-140-46z" fill="#fbecf5"/>
+  <path stroke="#9b6890" stroke-width="9" fill="none" stroke-linecap="round" d="M256 323v49m-112-75c30 0 63 10 87 28m137-28c-30 0-63 10-87 28"/>
+</svg>
