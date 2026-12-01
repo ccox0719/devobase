@@ -23,18 +23,42 @@ export function readerTitle(value) {
   }).join('');
 }
 
-const iconPaths = {
-  'Devotional Thought': ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20','M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z'],
-  'Reflection Questions': ['M8 10h.01','M12 10h.01','M16 10h.01','M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3h.5a8.48 8.48 0 0 1 8 8v.5Z'],
-  'Application': ['M9 11l3 3L22 4','M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
-  'Prayer': ['M8 13.5 5.5 11 3 13.5V21h5l4-4','M16 13.5l2.5-2.5 2.5 2.5V21h-5l-4-4','M8 13.5V5a2 2 0 0 1 4 0v7','M12 12V3a2 2 0 0 1 4 0v10.5','M8 13.5 12 17l4-3.5']
+// Match DailyLite’s recognizable section symbols without loading an icon font.
+const readerIcons = {
+  'Scripture': { paths: [
+    'M12 6c-2.6-2.3-6.1-2.5-9.2-1.1v13.2c3.2-1.4 6.6-1.2 9.2 1.1 2.6-2.3 6-2.5 9.2-1.1V4.9C18.1 3.5 14.6 3.7 12 6Z',
+    'M12 6v13.2',
+  ] },
+  'Devotional Thought': { paths: [
+    'M4 19.5A2.5 2.5 0 0 1 6.5 17H20',
+    'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z',
+  ] },
+  'Reflection Questions': { paths: [
+    'M5 4.5h14a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2h-9.5L3 21V6.5a2 2 0 0 1 2-2Z',
+    'M7 9h10M7 12.5h7',
+  ] },
+  'Application': { paths: [
+    'M9 11l3 3L22 4',
+    'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+  ] },
+  'Prayer': { paths: [
+    'M15.2 2.5a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8Z',
+    'M9.2 9.1c.7-1 2.1-1.2 3-.4l2.9 2.5 3.2-2.1a1.25 1.25 0 0 1 1.4 2.1l-4.1 2.9c-.5.3-1.1.3-1.5-.1l-2-1.6-1.3 2.2 4.6 3.1c1.5 1 .8 3.3-1 3.3H5.5a1.3 1.3 0 0 1 0-2.6h5.1l-3.2-2.1c-1.2-.8-1.5-2.1-.8-3.4l2.6-3.8Z',
+  ], filled: true },
 };
 function sectionIcon(name) {
+  const icon = readerIcons[name];
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  for (const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'})) svg.setAttribute(key,value);
-  for (const d of iconPaths[name] || []) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
-    path.setAttribute('d',d); svg.append(path);
+  for (const [key, value] of Object.entries({
+    viewBox: '0 0 24 24', width: '18', height: '18', class: 'reader-section-icon',
+    fill: icon.filled ? 'currentColor' : 'none', stroke: icon.filled ? 'none' : 'currentColor',
+    'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    'aria-hidden': 'true', focusable: 'false',
+  })) svg.setAttribute(key, value);
+  for (const d of icon.paths) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
   }
   return svg;
 }
@@ -275,6 +299,8 @@ export async function mountReaderPreview({ client, userId }) {
       readings.setAttribute('role', 'group');
       readings.setAttribute('aria-label', 'Scripture readings');
       addScriptureReferences(readings, meta.scripture || lesson.scripture_ref, openReading);
+      if (readings.childElementCount) readings.prepend(sectionIcon('Scripture'));
+      else readings.hidden = true;
       const verse = meta.keyVerse || lesson.key_verse;
       if (verse) {
         const quote = make('blockquote', '“' + verse + '”', page, 'reader-verse');
