@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2ece0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="./assets/favicon-32.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Karla:wght@400;500;600;700&amp;display=swap">
+  <title>Daily Mercies | DevoBase</title>
+  <style>
+    body { margin:0; padding:24px; background:#f2ece0; color:#251e15; font:16px/1.6 Karla, sans-serif; }
+    .reader-message { text-align:center; max-width:560px; margin:12vh auto 0; }
+    .reader-message h1 { font:500 clamp(42px,9vw,60px)/1.1 'Cormorant Garamond',Georgia,serif; margin:0 0 12px; }
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main id="readerMessage" class="reader-message">
+    <h1>Daily Mercies</h1>
+    <p id="readerStatus" role="status">Opening the private reader…</p>
+    <noscript><p>JavaScript is needed to open the reader.</p></noscript>
+  </main>
+  <script type="module" src="./book-export/daily-mercies.js"></script>
+</body>
+</html>

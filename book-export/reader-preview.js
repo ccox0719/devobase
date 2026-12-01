@@ -82,6 +82,7 @@ const css = `
 .reader-preview .reader-page { max-width:680px; margin:0 auto; padding:34px 26px 90px; }
 .reader-preview .reader-kicker { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#b07d2a; text-align:center; }
 .reader-preview h1 { font:400 clamp(39px,8vw,64px)/1.07 'Cormorant Garamond',Georgia,serif; text-align:center; margin:16px 0; }
+.reader-preview .reader-title-mark { color:#43331f; font:600 clamp(24px,6vw,34px)/1 'Cormorant Garamond',Georgia,serif; white-space:nowrap; }
 .reader-preview .reader-ref { color:#7a6e58; text-align:center; margin-bottom:32px; }
 .reader-preview .reader-ref-list { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 9px; }
 .reader-preview button.reader-ref-link { background:transparent; border:0; padding:5px 4px; min-height:36px; color:#6f491d; text-decoration:underline; text-underline-offset:3px; }
@@ -225,13 +226,12 @@ export async function mountReaderPreview({ client, userId }) {
   document.getElementById('devobaseReaderPreview')?.remove();
   const root = make('div', null, document.body, 'reader-preview');
   root.id = 'devobaseReaderPreview';
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', 'Private devotional reader preview');
-  const style = make('style', css, root);
-  const banner = make('div', 'PRIVATE PREVIEW · Follows Book Admin’s suggested days. No assignments or approvals are saved here.', root, 'reader-preview-banner');
+  root.setAttribute('role', 'region');
+  root.setAttribute('aria-label', 'Daily Mercies devotional reader');
+  make('style', css, root);
+  make('div', 'PRIVATE READER EDITION · A devotional for each reading day', root, 'reader-preview-banner');
   const top = make('div', null, root, 'reader-top');
-  const back = make('button', '← Library', top);
-  back.onclick = () => root.remove();
+  make('div', 'Daily Mercies', top, 'reader-title-mark');
   const chooser = make('select', null, top, 'reader-select');
   chooser.setAttribute('aria-label', 'Choose a devotional');
   const page = make('main', 'Loading your devotional library…', root, 'reader-page');
@@ -292,6 +292,6 @@ export async function mountReaderPreview({ client, userId }) {
     chooser.onchange = () => { position = Number(chooser.value); render(); root.scrollTo(0,0); };
     render();
   } catch (err) {
-    if (root.isConnected) page.textContent = 'Reader preview could not load safely: ' + (err?.message || 'Unknown error');
+    if (root.isConnected) page.textContent = 'Daily Mercies could not load: ' + (err?.message || 'Unknown error');
   }
 }
