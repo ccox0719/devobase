@@ -25,6 +25,23 @@ export function suggestReadingDays(lessons = []) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(lesson);
   }
+  // The book plan specifically sets The God Who Came Near in December.
+  // Reserve its authored positions before keyword scoring places other lessons.
+  const advent = groups.get('series:the god who came near') || [];
+  if (advent.length) {
+    groups.delete('series:the god who came near');
+    const season = BOOK_SEASONS.at(-1);
+    const seen = new Set();
+    for (const lesson of advent) {
+      const position = Number(lesson.series_order);
+      const day = season.start + position - 1;
+      const valid = Number.isInteger(position) && position >= 1 && day <= season.end && !seen.has(day);
+      suggestions.set(String(lesson.id), valid ? { day, theme:season.label, provisional:true } : null);
+      if (valid) { seen.add(day); used.add(day); }
+    }
+    // Missing chapters in this 31-part series belong to future installments.
+    for (let day = season.start; day <= season.end; day++) used.add(day);
+  }
   const ordered = [...groups.values()].map(group => group.sort((a,b) =>
     (Number(a.series_order) || 0) - (Number(b.series_order) || 0) ||
     String(a.title).localeCompare(String(b.title))));

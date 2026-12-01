@@ -1,4 +1,5 @@
 import { parseBookMetadata, parseBookSections } from './readiness.js';
+import { suggestReadingDays } from './suggested-days.js';
 import { createScriptureLoader, splitScriptureReferences } from './scripture.js';
 
 const make = (tag, text, parent, className) => {
@@ -46,7 +47,7 @@ async function loadOwnedLessons(client, userId) {
   const lessons = [];
   for (let i = 0; i < count; i += 200) {
     const page = await client.from('devotional_lessons')
-      .select('id,title,scripture_ref,key_verse,key_verse_ref,raw_text,created_at')
+      .select('id,title,scripture_ref,key_verse,key_verse_ref,raw_text,series_name,series_order,created_at')
       .eq('user_id', userId).order('created_at', { ascending: true })
       .order('id', { ascending: true }).range(i, i + 199);
     if (page.error) throw page.error;
@@ -55,6 +56,21 @@ async function loadOwnedLessons(client, userId) {
   if (lessons.length !== count || new Set(lessons.map(x => x.id)).size !== count)
     throw new Error('Lesson collection changed during loading. Please retry.');
   return lessons;
+}
+
+// Use a fixed 365-day book calendar so March through December stay in place in leap years.
+const bookDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const formatBookDay = day => bookDateFormat.format(new Date(Date.UTC(2025, 0, day)));
+
+export function buildReaderOrder(lessons, today = new Date()) {
+  const days = suggestReadingDays(lessons);
+  const entries = lessons.map(lesson => ({ lesson, suggestion: days.get(String(lesson.id)) ?? null }))
+    .sort((a,b) => (a.suggestion?.day ?? Infinity) - (b.suggestion?.day ?? Infinity));
+  // An empty day (including leap day) does not silently jump forward into the book.
+  const todayDay = today.getMonth() === 1 && today.getDate() === 29 ? null :
+    1 + (Date.UTC(2025, today.getMonth(), today.getDate()) - Date.UTC(2025, 0, 1)) / 86400000;
+  const match = entries.findIndex(entry => entry.suggestion?.day === todayDay);
+  return { entries, initialIndex: match < 0 ? 0 : match };
 }
 
 const css = `
@@ -212,7 +228,7 @@ export async function mountReaderPreview({ client, userId }) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Private devotional reader preview');
   const style = make('style', css, root);
-  const banner = make('div', 'PRIVATE PREVIEW · These lessons are not approved or published. Order is temporary.', root, 'reader-preview-banner');
+  const banner = make('div', 'PRIVATE PREVIEW · Follows Book Admin’s suggested days. No assignments or approvals are saved here.', root, 'reader-preview-banner');
   const top = make('div', null, root, 'reader-top');
   const back = make('button', '← Library', top);
   back.onclick = () => root.remove();
@@ -224,18 +240,22 @@ export async function mountReaderPreview({ client, userId }) {
     const lessons = await loadOwnedLessons(client, userId);
     if (!root.isConnected) return;
     if (!lessons.length) { page.textContent = 'No devotionals are saved yet.'; return; }
-    lessons.forEach((lesson, i) => {
-      const option = make('option', readerTitle(lesson.title || 'Untitled'), chooser);
+    const { entries, initialIndex } = buildReaderOrder(lessons);
+    entries.forEach(({ lesson, suggestion }, i) => {
+      const prefix = suggestion ? `Day ${suggestion.day} · ${formatBookDay(suggestion.day)}` : 'Awaiting a suggested day';
+      const option = make('option', `${prefix} · ${readerTitle(lesson.title || 'Untitled')}`, chooser);
       option.value = String(i);
     });
-    let position = 0;
+    let position = initialIndex;
     function render() {
-      const lesson = lessons[position];
+      const { lesson, suggestion } = entries[position];
       chooser.value = String(position);
       const meta = parseBookMetadata(lesson.raw_text);
       const sections = parseBookSections(lesson.raw_text);
       page.replaceChildren();
-      make('div', 'DEVOTIONAL LIBRARY · READER PREVIEW', page, 'reader-kicker');
+      make('div', suggestion
+        ? `Suggested Day ${suggestion.day} · ${formatBookDay(suggestion.day)}`
+        : 'Awaiting a suggested day', page, 'reader-kicker');
       make('h1', readerTitle(meta.title || lesson.title || 'Untitled'), page);
       const readings = make('div', null, page, 'reader-ref reader-ref-list');
       readings.setAttribute('role', 'group');
@@ -265,7 +285,7 @@ export async function mountReaderPreview({ client, userId }) {
       const prev = make('button', '← Previous', nav);
       const next = make('button', 'Next →', nav);
       prev.disabled = position === 0;
-      next.disabled = position === lessons.length - 1;
+      next.disabled = position === entries.length - 1;
       prev.onclick = () => { position--; render(); root.scrollTo(0,0); };
       next.onclick = () => { position++; render(); root.scrollTo(0,0); };
     }

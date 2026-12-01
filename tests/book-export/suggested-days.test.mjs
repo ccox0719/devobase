@@ -31,3 +31,16 @@ test('never fills reserved Advent days with unrelated entries', () => {
   const days = suggestReadingDays(lessons);
   assert.ok([...days.values()].filter(Boolean).every(x=>x.day < 335));
 });
+
+test('honors the Advent series dates even if another theme scores higher and keeps missing slots free', () => {
+  const lessons = [
+    {id:'standalone',title:'Advent and Christmas',raw_text:'Bethlehem and the manger'},
+    {id:'four',title:'The King Who Would Come',raw_text:'jesus christ grace beloved redeemer',series_name:'The God Who Came Near',series_order:4},
+    {id:'one',title:'The Promise in the Ruins',raw_text:'jesus christ grace beloved redeemer',series_name:'The God Who Came Near',series_order:1},
+  ];
+  const days = suggestReadingDays(lessons);
+  assert.equal(days.get('one').day, 335);
+  assert.equal(days.get('four').day, 338);
+  assert.ok(days.get('standalone').day < 335);
+  assert.ok(![...days.values()].some(x => x?.day === 336));
+});
