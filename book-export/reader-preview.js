@@ -1,4 +1,5 @@
 import { parseBookMetadata, parseBookSections } from './readiness.js';
+import { createScriptureLoader, splitScriptureReferences } from './scripture.js';
 
 const make = (tag, text, parent, className) => {
   const node = document.createElement(tag);
@@ -66,6 +67,22 @@ const css = `
 .reader-preview .reader-kicker { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#b07d2a; text-align:center; }
 .reader-preview h1 { font:400 clamp(39px,8vw,64px)/1.07 'Cormorant Garamond',Georgia,serif; text-align:center; margin:16px 0; }
 .reader-preview .reader-ref { color:#7a6e58; text-align:center; margin-bottom:32px; }
+.reader-preview .reader-ref-list { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 9px; }
+.reader-preview button.reader-ref-link { background:transparent; border:0; padding:5px 4px; min-height:36px; color:#6f491d; text-decoration:underline; text-underline-offset:3px; }
+.reader-preview button.reader-ref-link:hover { color:#3e2712; background:#ebe1cc; }
+.reader-preview button.reader-ref-link:focus-visible { outline:2px solid #885d26; outline-offset:2px; }
+.reader-preview .scripture-dialog { width:min(620px,calc(100% - 28px)); max-width:none; max-height:88vh; max-height:88dvh; padding:0; margin:auto; color:#251e15; background:#faf6ee; border:1px solid #d6c6a4; border-radius:13px; box-shadow:0 20px 65px #251b1155; }
+.reader-preview .scripture-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+.reader-preview .scripture-dialog::backdrop { background:#241b12a6; }
+.reader-preview .scripture-head { flex:none; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:18px 21px; border-bottom:1px solid #e4d9c3; }
+.reader-preview .scripture-head h2 { display:block; margin:3px 0 0; font-size:clamp(24px,6vw,32px); }
+.reader-preview .scripture-version { color:#75531f; font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+.reader-preview .scripture-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:12px 21px 17px; }
+.reader-preview .scripture-body p { margin:10px 0; font-size:16px; line-height:1.65; }
+.reader-preview .scripture-body h3 { margin:14px 0 6px; font-size:16px; }
+.reader-preview .scripture-body sup { color:#805821; font-weight:700; margin-right:6px; }
+.reader-preview .scripture-foot { flex:none; padding:12px 21px; border-top:1px solid #e4d9c3; }
+.reader-preview .scripture-foot a { color:#6f491d; font-size:13px; }
 .reader-preview .reader-verse { padding:23px 20px; margin:0 0 35px; border-top:1px solid #d6c6a4; border-bottom:1px solid #d6c6a4; text-align:center; font:italic 400 26px/1.35 'Cormorant Garamond',Georgia,serif; }
 .reader-preview .reader-verse small { display:block; font:12px/1.6 'Karla',sans-serif; color:#7a6e58; margin-top:10px; }
 .reader-preview h2 { font:500 29px 'Cormorant Garamond',Georgia,serif; margin:24px 0 12px; display:flex; align-items:center; gap:12px; line-height:1.2; }
@@ -108,6 +125,86 @@ function addParagraphs(parent, value) {
   flush();
 }
 
+const loadScripture = createScriptureLoader();
+
+function createScriptureDialog(root) {
+  const dialog = make('dialog', null, root, 'scripture-dialog');
+  const titleId = 'devobaseScriptureTitle';
+  dialog.setAttribute('aria-labelledby', titleId);
+  const header = make('div', null, dialog, 'scripture-head');
+  const heading = make('div', null, header);
+  make('div', 'Berean Standard Bible (BSB)', heading, 'scripture-version');
+  const title = make('h2', null, heading);
+  title.id = titleId;
+  const close = make('button', 'Close', header);
+  close.type = 'button';
+  close.autofocus = true;
+  close.onclick = () => dialog.close();
+  const body = make('div', null, dialog, 'scripture-body');
+  body.tabIndex = 0;
+  body.setAttribute('aria-label', 'Passage text');
+  const footer = make('div', null, dialog, 'scripture-foot');
+  const other = make('a', 'Read on Bible Gateway ↗', footer);
+  other.target = '_blank';
+  other.rel = 'noopener noreferrer';
+  let request = 0;
+  let trigger;
+  dialog.addEventListener('close', () => {
+    if (!dialog.open && trigger?.isConnected) trigger.focus({ preventScroll: true });
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+
+  async function read(ref) {
+    const id = ++request;
+    body.replaceChildren();
+    body.scrollTop = 0;
+    make('p', 'Loading passage…', body).setAttribute('role', 'status');
+    try {
+      const chapters = await loadScripture(ref);
+      if (!dialog.open || id !== request) return;
+      body.replaceChildren();
+      for (const { chapter, verses } of chapters) {
+        if (chapters.length > 1) make('h3', `${ref.book} ${chapter}`, body);
+        for (const verse of verses) {
+          const line = make('p', null, body);
+          make('sup', verse.number, line);
+          line.append(document.createTextNode(verse.text));
+        }
+      }
+    } catch {
+      if (!dialog.open || id !== request) return;
+      body.replaceChildren();
+      make('p', 'I couldn’t load this passage. Try again or open it on Bible Gateway.', body)
+        .setAttribute('role', 'status');
+      const retry = make('button', 'Try again', body);
+      retry.type = 'button';
+      retry.onclick = () => { close.focus(); void read(ref); };
+    }
+  }
+  return (ref, button) => {
+    trigger = button;
+    title.textContent = ref.label;
+    other.href = 'https://www.biblegateway.com/passage/?' + new URLSearchParams({ search: ref.label });
+    if (!dialog.open) dialog.showModal();
+    void read(ref);
+  };
+}
+
+function addScriptureReferences(container, value, openReading) {
+  for (const ref of splitScriptureReferences(value)) {
+    if (!ref.book) { make('span', ref.label, container); continue; }
+    const button = make('button', ref.label, container, 'reader-ref-link');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.onclick = () => openReading(ref, button);
+  }
+}
+
 export async function mountReaderPreview({ client, userId }) {
   document.getElementById('devobaseReaderPreview')?.remove();
   const root = make('div', null, document.body, 'reader-preview');
@@ -122,6 +219,7 @@ export async function mountReaderPreview({ client, userId }) {
   const chooser = make('select', null, top, 'reader-select');
   chooser.setAttribute('aria-label', 'Choose a devotional');
   const page = make('main', 'Loading your devotional library…', root, 'reader-page');
+  const openReading = createScriptureDialog(root);
   try {
     const lessons = await loadOwnedLessons(client, userId);
     if (!root.isConnected) return;
@@ -139,11 +237,14 @@ export async function mountReaderPreview({ client, userId }) {
       page.replaceChildren();
       make('div', 'DEVOTIONAL LIBRARY · READER PREVIEW', page, 'reader-kicker');
       make('h1', readerTitle(meta.title || lesson.title || 'Untitled'), page);
-      make('div', meta.scripture || lesson.scripture_ref || '', page, 'reader-ref');
+      const readings = make('div', null, page, 'reader-ref reader-ref-list');
+      readings.setAttribute('role', 'group');
+      readings.setAttribute('aria-label', 'Scripture readings');
+      addScriptureReferences(readings, meta.scripture || lesson.scripture_ref, openReading);
       const verse = meta.keyVerse || lesson.key_verse;
       if (verse) {
         const quote = make('blockquote', '“' + verse + '”', page, 'reader-verse');
-        make('small', meta.keyVerseRef || lesson.key_verse_ref || '', quote);
+        addScriptureReferences(make('small', null, quote), meta.keyVerseRef || lesson.key_verse_ref, openReading);
       }
       const section = (heading, content, numbered = false) => {
         if (!content || (Array.isArray(content) && !content.length)) return;
