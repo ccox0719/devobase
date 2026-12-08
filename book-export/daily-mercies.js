@@ -11,7 +11,7 @@ let savedTheme;
 try { savedTheme = localStorage.getItem(themeKey); } catch {}
 function setTheme(theme) {
   document.documentElement.dataset.readerTheme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1b1521' : '#f7f3f8';
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#17231d' : '#f7f3e9';
 }
 setTheme(savedTheme || (systemTheme.matches ? 'dark' : 'light'));
 systemTheme.addEventListener('change', event => {
