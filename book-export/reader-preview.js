@@ -239,6 +239,54 @@ export async function mountReaderPreview({ client, userId }) {
     if (key === 'install' && (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches)) button.hidden = true;
   }
   const page = make('main', 'Loading your devotional library…', root, 'reader-page');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let motionFrame = 0;
+  let chapters = [];
+  const clampMotion = n => Math.max(0, Math.min(1, n));
+  const easeMotion = n => n * n * (3 - 2 * n);
+  function paintChapters() {
+    motionFrame = 0;
+    if (!root.isConnected) return;
+    const viewport = root.getBoundingClientRect();
+    const height = root.clientHeight || 1;
+    const bounds = chapters.map(chapter => chapter.getBoundingClientRect());
+    chapters.forEach((chapter, i) => {
+      const rect = bounds[i];
+      const inner = chapter.firstElementChild;
+      if (!inner) return;
+      const top = rect.top - viewport.top;
+      const bottom = rect.bottom - viewport.top;
+      // Oversized reading chapters stay completely stable during reading.
+      const enter = i === 0 ? 1 : easeMotion(clampMotion((height - top) / (height * .65)));
+      const exit = i === chapters.length - 1 ? 0 : easeMotion(clampMotion((height * .60 - bottom) / (height * .60)));
+      const long = rect.height > height * 1.08 || chapter.classList.contains('reader-thought');
+      const offset = (1 - enter) * 65 - exit * 42;
+      const opacity = Math.max(.12, enter * (1 - exit * .76));
+      const staticContent = reducedMotion.matches || long;
+      inner.style.setProperty('--chapter-y', staticContent ? '0px' : offset.toFixed(2) + 'px');
+      inner.style.setProperty('--chapter-opacity', staticContent ? '1' : opacity.toFixed(3));
+      inner.style.setProperty('--chapter-scale', staticContent ? '1' : (1 - (1 - enter) * .045 - exit * .035).toFixed(4));
+      chapter.style.setProperty('--chapter-enter', reducedMotion.matches ? '1' : enter.toFixed(3));
+    });
+  }
+  function scheduleMotion() {
+    if (!motionFrame) motionFrame = requestAnimationFrame(paintChapters);
+  }
+  root.addEventListener('scroll', scheduleMotion, {passive:true});
+  reducedMotion.addEventListener('change', scheduleMotion);
+  const motionResize = new ResizeObserver(scheduleMotion);
+  motionResize.observe(root);
+  motionResize.observe(page);
+  const cleanupMotion = new MutationObserver(() => {
+    if (!root.isConnected) {
+      motionResize.disconnect();
+      cleanupMotion.disconnect();
+      reducedMotion.removeEventListener('change', scheduleMotion);
+      if (motionFrame) cancelAnimationFrame(motionFrame);
+    }
+  });
+  cleanupMotion.observe(document.body, {childList:true});
+
   const picker = make('dialog', null, root, 'reader-box');
   const pickerHeading = make('h2', 'Choose a devotional', picker);
   pickerHeading.id = 'merciesPickerTitle';
@@ -297,7 +345,9 @@ export async function mountReaderPreview({ client, userId }) {
         ? `Suggested Day ${suggestion.day} · ${formatBookDay(suggestion.day)}`
         : 'Awaiting a suggested day', coverInner, 'reader-kicker');
       make('h1', readerTitle(meta.title || lesson.title || 'Untitled'), coverInner);
-      make('p', 'Scroll to begin', coverInner, 'reader-scroll-cue');
+      const cue = make('button', 'Scroll to begin', coverInner, 'reader-scroll-cue');
+      cue.type = 'button';
+      cue.onclick = () => cover.nextElementSibling?.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block:'start' });
       const scripture = make('section', null, page, 'reader-chapter reader-scripture');
       const scriptureInner = make('div', null, scripture, 'reader-chapter-inner');
       make('h2', 'Today’s Scripture', scriptureInner);
@@ -340,6 +390,9 @@ export async function mountReaderPreview({ client, userId }) {
       jump.textContent = suggestion ? 'Day ' + suggestion.day : 'Choose day';
       prev.disabled = position === 0;
       next.disabled = position === entries.length - 1;
+      chapters = Array.from(page.querySelectorAll('.reader-chapter'));
+      root.classList.add('reader-cinematic');
+      scheduleMotion();
     }
     render();
   } catch (err) {
