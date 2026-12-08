@@ -1,15 +1,15 @@
 :root {
   color-scheme: light;
-  --paper:#f7f3f8; --ink:#291f2d; --muted:#695c6d;
-  --accent:#75476f; --wash:#ede4f0; --panel:#fcf9fc;
-  --rule:#dcd1df; --shade:#25182bcc; --bar:#f7f3f8ed;
+  --paper:#f7f3e9; --ink:#28352d; --muted:#566257;
+  --accent:#49634d; --wash:#e5e9dc; --panel:#fffaf0;
+  --rule:#d4d9ca; --shade:#17271ecc; --bar:#f7f3e9ed;
   --serif:Literata,Georgia,serif; --ui:"Source Sans 3",system-ui,sans-serif;
 }
 :root[data-reader-theme=dark] {
   color-scheme: dark;
-  --paper:#1b1521; --ink:#f5edf8; --muted:#c7b5ca;
-  --accent:#e1a9d3; --wash:#33243a; --panel:#241b2b;
-  --rule:#48364e; --shade:#100b15cd; --bar:#1b1521ed;
+  --paper:#17231d; --ink:#f3eddf; --muted:#b9c6b4;
+  --accent:#b5cba6; --wash:#26392e; --panel:#1e2d25;
+  --rule:#405447; --shade:#0c1710cd; --bar:#17231ded;
 }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 var(--ui); }
@@ -54,7 +54,7 @@ button:disabled { opacity:.38; cursor:default; }
 .reader-nav button:first-child { justify-self:start; }
 .reader-nav button:last-child { justify-self:end; }
 .reader-nav .reader-jump { color:var(--accent); font:600 14px var(--ui); border:1px solid var(--rule); min-height:44px; padding:0 12px; }
-.reader-box, .scripture-dialog { width:min(600px,calc(100% - 28px)); max-width:none; max-height:88vh; max-height:88dvh; margin:auto; padding:0; border:1px solid var(--rule); border-radius:14px; background:var(--panel); color:var(--ink); box-shadow:0 20px 65px #291f2d33; }
+.reader-box, .scripture-dialog { width:min(600px,calc(100% - 28px)); max-width:none; max-height:88vh; max-height:88dvh; margin:auto; padding:0; border:1px solid var(--rule); border-radius:14px; background:var(--panel); color:var(--ink); box-shadow:0 20px 65px #17271e33; }
 .reader-box { padding:21px; }
 .reader-box::backdrop, .scripture-dialog::backdrop { background:var(--shade); }
 .reader-box h2, .scripture-head h2 { font:500 clamp(21px,5vw,30px)/1.22 var(--serif); margin:0 0 12px; }
@@ -118,3 +118,9 @@ button:disabled { opacity:.38; cursor:default; }
 }
 @media (prefers-reduced-motion:reduce) { .reader-preview { scroll-snap-type:none; } }
 @media (max-width:480px) { .reader-page { padding:0 0 calc(59px + env(safe-area-inset-bottom)); } .reader-chapter { padding-inline:24px; } }
+
+/* A quiet progression from morning light to evening stillness. */
+.reader-cover { background:radial-gradient(ellipse at 50% 22%,var(--wash),var(--paper) 72%); }
+.reader-scripture { background:#354c3d; color:#f8f1df; --accent:#e3d7ad; --muted:#d5dfce; --wash:#435c4a; }
+.reader-ending { background:#354c3d; color:#f8f1df; --accent:#e3d7ad; --muted:#d5dfce; --panel:#354c3d; --rule:#899a82; --ink:#f8f1df; }
+:root[data-reader-theme=dark] .reader-scripture, :root[data-reader-theme=dark] .reader-ending { background:#26392e; }
