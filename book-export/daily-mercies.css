@@ -109,13 +109,6 @@ button:disabled { opacity:.38; cursor:default; }
 .reader-ending { background:var(--wash); }
 .reader-ending h2 { font-size:clamp(32px,7vw,54px); text-wrap:balance; }
 .reader-ending .reader-action { padding:12px 24px; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion:no-preference) {
-    .reader-chapter-inner { animation:mercies-reveal linear both; animation-timeline:view(); animation-range:entry 0% entry 65%; }
-    .reader-cover .reader-chapter-inner { animation:none; }
-    @keyframes mercies-reveal { from { opacity:.55; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
-  }
-}
 @media (prefers-reduced-motion:reduce) { .reader-preview { scroll-snap-type:none; } }
 @media (max-width:480px) { .reader-page { padding:0 0 calc(59px + env(safe-area-inset-bottom)); } .reader-chapter { padding-inline:24px; } }
 
@@ -124,3 +117,15 @@ button:disabled { opacity:.38; cursor:default; }
 .reader-scripture { background:#354c3d; color:#f8f1df; --accent:#e3d7ad; --muted:#d5dfce; --wash:#435c4a; }
 .reader-ending { background:#354c3d; color:#f8f1df; --accent:#e3d7ad; --muted:#d5dfce; --panel:#354c3d; --rule:#899a82; --ink:#f8f1df; }
 :root[data-reader-theme=dark] .reader-scripture, :root[data-reader-theme=dark] .reader-ending { background:#26392e; }
+
+/* Scroll-driven motion, independent of CSS scroll-timeline support. */
+.reader-cinematic .reader-chapter { position:relative; isolation:isolate; overflow:clip; }
+.reader-cinematic .reader-chapter-inner { position:relative; z-index:1; opacity:var(--chapter-opacity,1); transform:translate3d(0,var(--chapter-y,0px),0) scale(var(--chapter-scale,1)); transform-origin:center; }
+.reader-cinematic .reader-chapter:focus-within .reader-chapter-inner { opacity:1; transform:none; }
+.reader-cinematic .reader-chapter::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0; background:linear-gradient(180deg,var(--paper),transparent 46%); opacity:calc((1 - var(--chapter-enter,1)) * .45); }
+.reader-cinematic .reader-scripture::before, .reader-cinematic .reader-ending::before { background:radial-gradient(ellipse at 50% 10%,#e3d7ad38,transparent 70%); opacity:var(--chapter-enter,1); }
+.reader-cinematic .reader-cover::before { display:none; }
+.reader-cinematic .reader-scroll-cue { display:inline-block; border:0; background:transparent; padding:12px 20px; min-height:44px; border-radius:12px; }
+.reader-cinematic .reader-scroll-cue::after { animation:mercies-breathe 2.8s ease-in-out infinite; }
+@keyframes mercies-breathe { 0%,100% { transform:translateY(0); opacity:.6; } 50% { transform:translateY(7px); opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .reader-cinematic .reader-chapter-inner { opacity:1; transform:none; } .reader-cinematic .reader-scroll-cue::after { animation:none; } }
