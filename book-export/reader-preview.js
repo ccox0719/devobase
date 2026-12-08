@@ -267,6 +267,9 @@ export async function mountReaderPreview({ client, userId }) {
       inner.style.setProperty('--chapter-opacity', staticContent ? '1' : opacity.toFixed(3));
       inner.style.setProperty('--chapter-scale', staticContent ? '1' : (1 - (1 - enter) * .045 - exit * .035).toFixed(4));
       chapter.style.setProperty('--chapter-enter', reducedMotion.matches ? '1' : enter.toFixed(3));
+      const depth = Math.max(-1, Math.min(1, (top + Math.min(rect.height,height) / 2 - height / 2) / height));
+      chapter.style.setProperty('--scene-far', reducedMotion.matches ? '0px' : (-depth * 105).toFixed(1) + 'px');
+      chapter.style.setProperty('--scene-near', reducedMotion.matches ? '0px' : (-depth * 42).toFixed(1) + 'px');
     });
   }
   function scheduleMotion() {
@@ -391,6 +394,17 @@ export async function mountReaderPreview({ client, userId }) {
       prev.disabled = position === 0;
       next.disabled = position === entries.length - 1;
       chapters = Array.from(page.querySelectorAll('.reader-chapter'));
+      chapters.forEach((chapter, i) => {
+        chapter.dataset.scene = String(i + 1);
+        const scenery = make('div', null, chapter, 'reader-scenery');
+        scenery.setAttribute('aria-hidden','true');
+        make('div', null, scenery, 'reader-scenery-far');
+        make('div', null, scenery, 'reader-scenery-near');
+        if (!chapter.classList.contains('reader-thought')) {
+          const marker = make('span', String(i + 1).padStart(2,'0') + ' / ' + String(chapters.length).padStart(2,'0'), chapter, 'reader-scene-index');
+          marker.setAttribute('aria-hidden','true');
+        }
+      });
       root.classList.add('reader-cinematic');
       scheduleMotion();
     }
