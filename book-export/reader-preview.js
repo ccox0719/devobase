@@ -291,11 +291,17 @@ export async function mountReaderPreview({ client, userId }) {
       const meta = parseBookMetadata(lesson.raw_text);
       const sections = parseBookSections(lesson.raw_text);
       page.replaceChildren();
+      const cover = make('section', null, page, 'reader-chapter reader-cover');
+      const coverInner = make('div', null, cover, 'reader-chapter-inner');
       make('div', suggestion
         ? `Suggested Day ${suggestion.day} · ${formatBookDay(suggestion.day)}`
-        : 'Awaiting a suggested day', page, 'reader-kicker');
-      make('h1', readerTitle(meta.title || lesson.title || 'Untitled'), page);
-      const readings = make('div', null, page, 'reader-ref reader-ref-list');
+        : 'Awaiting a suggested day', coverInner, 'reader-kicker');
+      make('h1', readerTitle(meta.title || lesson.title || 'Untitled'), coverInner);
+      make('p', 'Scroll to begin', coverInner, 'reader-scroll-cue');
+      const scripture = make('section', null, page, 'reader-chapter reader-scripture');
+      const scriptureInner = make('div', null, scripture, 'reader-chapter-inner');
+      make('h2', 'Today’s Scripture', scriptureInner);
+      const readings = make('div', null, scriptureInner, 'reader-ref reader-ref-list');
       readings.setAttribute('role', 'group');
       readings.setAttribute('aria-label', 'Scripture readings');
       addScriptureReferences(readings, meta.scripture || lesson.scripture_ref, openReading);
@@ -303,12 +309,14 @@ export async function mountReaderPreview({ client, userId }) {
       else readings.hidden = true;
       const verse = meta.keyVerse || lesson.key_verse;
       if (verse) {
-        const quote = make('blockquote', '“' + verse + '”', page, 'reader-verse');
+        const quote = make('blockquote', '“' + verse + '”', scriptureInner, 'reader-verse');
         addScriptureReferences(make('small', null, quote), meta.keyVerseRef || lesson.key_verse_ref, openReading);
       }
+      if (!verse && !readings.childElementCount) scripture.remove();
       const section = (heading, content, numbered = false, isThought = false) => {
         if (!content || (Array.isArray(content) && !content.length)) return;
-        const block = make('section', null, page, isThought ? 'reader-thought' : undefined);
+        const chapter = make('section', null, page, 'reader-chapter ' + (isThought ? 'reader-thought' : 'reader-meditation'));
+        const block = make('div', null, chapter, 'reader-chapter-inner');
         const headingNode = make('h2', null, block);
         headingNode.append(sectionIcon(heading));
         make('span', heading, headingNode);
@@ -321,6 +329,14 @@ export async function mountReaderPreview({ client, userId }) {
       section('Reflection Questions', sections.numberedQuestions, true);
       section('Application', sections.application);
       section('Prayer', sections.prayer);
+      const ending = make('section', null, page, 'reader-chapter reader-ending');
+      const endingInner = make('div', null, ending, 'reader-chapter-inner');
+      make('h2', 'Carry His mercy into your day.', endingInner);
+      if (position < entries.length - 1) {
+        const advance = make('button', 'Next devotional →', endingInner, 'reader-action');
+        advance.type = 'button';
+        advance.onclick = () => go(position + 1);
+      }
       jump.textContent = suggestion ? 'Day ' + suggestion.day : 'Choose day';
       prev.disabled = position === 0;
       next.disabled = position === entries.length - 1;
