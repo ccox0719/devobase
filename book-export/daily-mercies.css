@@ -83,3 +83,38 @@ button:disabled { opacity:.38; cursor:default; }
   .reader-top { padding-inline:20px; }
   .reader-page { padding-top:30px; padding-inline:22px; }
 }
+
+/* Daily Mercies: contemplative, viewport-sized reading chapters. */
+.reader-preview { scroll-snap-type:y proximity; scroll-padding-top:0; scroll-padding-bottom:calc(59px + env(safe-area-inset-bottom)); }
+.reader-top { position:fixed; z-index:11; top:0; left:0; right:0; max-width:none; padding-bottom:8px; background:var(--bar); backdrop-filter:blur(16px); }
+.reader-bottom { z-index:11; }
+.reader-page { max-width:none; padding:0 0 calc(59px + env(safe-area-inset-bottom)); }
+.reader-chapter { min-height:calc(100vh - 59px - env(safe-area-inset-bottom)); min-height:calc(100dvh - 59px - env(safe-area-inset-bottom)); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:calc(80px + env(safe-area-inset-top)) 24px 52px; scroll-snap-align:start; }
+.reader-chapter-inner { width:100%; max-width:592px; }
+.reader-cover, .reader-scripture, .reader-ending { text-align:center; }
+.reader-cover { background:radial-gradient(ellipse at 50% 25%,var(--wash),var(--paper) 75%); }
+.reader-cover h1 { font-size:clamp(40px,9vw,76px); margin:18px 0 28px; }
+.reader-scroll-cue { color:var(--muted); font-size:13px; letter-spacing:.12em; text-transform:uppercase; margin-top:42px; }
+.reader-scroll-cue::after { content:"↓"; display:block; font-size:24px; margin-top:10px; }
+.reader-scripture { background:var(--wash); }
+.reader-scripture .reader-ref-list { justify-content:center; }
+.reader-scripture .reader-verse { background:transparent; border:0; padding:12px 0; font-size:clamp(25px,6vw,42px); line-height:1.48; text-wrap:pretty; }
+.reader-scripture .reader-verse small { margin-top:18px; }
+.reader-chapter h2 { margin:0 0 24px; }
+.reader-scripture h2, .reader-ending h2 { justify-content:center; }
+.reader-meditation { background:var(--panel); }
+.reader-meditation:nth-of-type(even) { background:var(--wash); }
+.reader-meditation h2 { font-size:clamp(23px,5vw,32px); }
+.reader-meditation .reader-prose, .reader-meditation ol { font-size:clamp(19px,4.8vw,24px); }
+.reader-ending { background:var(--wash); }
+.reader-ending h2 { font-size:clamp(32px,7vw,54px); text-wrap:balance; }
+.reader-ending .reader-action { padding:12px 24px; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .reader-chapter-inner { animation:mercies-reveal linear both; animation-timeline:view(); animation-range:entry 0% entry 65%; }
+    .reader-cover .reader-chapter-inner { animation:none; }
+    @keyframes mercies-reveal { from { opacity:.55; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
+  }
+}
+@media (prefers-reduced-motion:reduce) { .reader-preview { scroll-snap-type:none; } }
+@media (max-width:480px) { .reader-page { padding:0 0 calc(59px + env(safe-area-inset-bottom)); } .reader-chapter { padding-inline:24px; } }
