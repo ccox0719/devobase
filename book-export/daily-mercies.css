@@ -134,3 +134,14 @@ button:disabled { opacity:.38; cursor:default; }
 :root[data-reader-theme=dark] .reader-cinematic .reader-scripture, :root[data-reader-theme=dark] .reader-cinematic .reader-ending { background:linear-gradient(155deg,#36312c,#191715 72%); }
 .reader-ending .reader-action { background:#d7bb91; color:#211f1c; border-color:#d7bb91; }
 .reader-ending .reader-action:hover { background:#e5ddd0; }
+
+/* Slide mode: scroll down, chapters slide in sideways with layered parallax. */
+.reader-slides .reader-page { padding:0; }
+.reader-stage { position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden; }
+.reader-slides .reader-chapter { position:absolute; inset:0; min-height:0; height:100%; overflow:clip; padding:calc(80px + env(safe-area-inset-top)) 24px calc(91px + env(safe-area-inset-bottom)); scroll-snap-align:none; will-change:transform; box-shadow:-28px 0 56px #211f1c2e; }
+.reader-slides .reader-chapter-long { justify-content:flex-start; }
+.reader-slides .reader-chapter-inner { flex:none; will-change:transform,opacity; }
+.reader-slides .reader-chapter-inner h1, .reader-slides .reader-chapter-inner h2 { will-change:transform; }
+.reader-slides .reader-chapter::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; background:#141210; opacity:var(--slide-shade,0); }
+.reader-slides .reader-slide-off { opacity:0; pointer-events:none; }
+.reader-preview.reader-slides { scroll-snap-type:none; }

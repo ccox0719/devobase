@@ -269,19 +269,104 @@ export async function mountReaderPreview({ client, userId }) {
       chapter.style.setProperty('--chapter-enter', reducedMotion.matches ? '1' : enter.toFixed(3));
     });
   }
+  // Slide mode: scrolling down moves a pinned stage sideways, one chapter at a time.
+  // Long chapters scroll up in place first, then slide; each layer moves at its own speed.
+  let stage = null;
+  let rerender = null;
+  const slides = { starts: [], reads: [], travel: 1 };
+  const slideMode = () => !reducedMotion.matches;
+  function layoutSlides() {
+    if (!stage || !chapters.length || !root.isConnected) return;
+    const height = root.clientHeight || 1;
+    stage.style.height = height + 'px';
+    slides.travel = Math.round(height * .85);
+    slides.starts = [];
+    slides.reads = [];
+    let offset = 0;
+    chapters.forEach((chapter, i) => {
+      const inner = chapter.firstElementChild;
+      const style = getComputedStyle(chapter);
+      const room = chapter.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const read = Math.max(0, Math.ceil(inner.offsetHeight - room));
+      chapter.classList.toggle('reader-chapter-long', read > 0);
+      slides.starts.push(offset);
+      slides.reads.push(read);
+      offset += read + (i < chapters.length - 1 ? slides.travel : 0);
+    });
+    page.style.height = (offset + height) + 'px';
+  }
+  function chapterAt(y) {
+    let i = 0;
+    while (i < slides.starts.length - 1 && y >= slides.starts[i + 1]) i++;
+    return i;
+  }
+  function paintSlides() {
+    motionFrame = 0;
+    if (!root.isConnected || !slides.starts.length) return;
+    const y = root.scrollTop;
+    const width = root.clientWidth || 1;
+    const i = chapterAt(y);
+    const local = y - slides.starts[i];
+    const sliding = i < chapters.length - 1 && local > slides.reads[i];
+    const t = i + (sliding ? easeMotion(clampMotion((local - slides.reads[i]) / slides.travel)) : 0);
+    chapters.forEach((chapter, j) => {
+      const d = j - t;
+      const inner = chapter.firstElementChild;
+      const near = Math.abs(d) < 1;
+      chapter.classList.toggle('reader-slide-off', !near);
+      if (!near || !inner) return;
+      const read = j < i ? slides.reads[j] : j > i ? 0 : Math.min(local, slides.reads[j]);
+      const away = Math.abs(d);
+      // Incoming panel covers from the right; outgoing panel drifts left slower and dims.
+      const x = d >= 0 ? d * width : d * width * .3;
+      chapter.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+      chapter.style.setProperty('--slide-shade', d < 0 ? (away * .55).toFixed(3) : '0');
+      chapter.style.setProperty('--chapter-enter', (1 - away).toFixed(3));
+      const lead = d > 0 ? d * width * .28 : 0;
+      inner.style.transform = 'translate3d(' + lead.toFixed(1) + 'px,' + (-read).toFixed(1) + 'px,0) scale(' + (1 - away * .03).toFixed(4) + ')';
+      inner.style.opacity = (1 - away * .55).toFixed(3);
+      const heading = inner.querySelector('h1, h2');
+      if (heading) heading.style.transform = d > 0 ? 'translate3d(' + (d * width * .18).toFixed(1) + 'px,0,0)' : '';
+    });
+  }
+  function scrollToChapter(index, smooth = true) {
+    const chapter = chapters[index];
+    if (!chapter) return;
+    const behavior = smooth && !reducedMotion.matches ? 'smooth' : 'instant';
+    if (stage) root.scrollTo({ top: slides.starts[index], behavior });
+    else chapter.scrollIntoView({ behavior, block: 'start' });
+  }
   function scheduleMotion() {
-    if (!motionFrame) motionFrame = requestAnimationFrame(paintChapters);
+    if (!motionFrame) motionFrame = requestAnimationFrame(stage ? paintSlides : paintChapters);
+  }
+  function relayout() {
+    layoutSlides();
+    scheduleMotion();
+  }
+  function onMotionPreference() {
+    if (rerender) rerender();
+    else scheduleMotion();
   }
   root.addEventListener('scroll', scheduleMotion, {passive:true});
-  reducedMotion.addEventListener('change', scheduleMotion);
+  reducedMotion.addEventListener('change', onMotionPreference);
   const motionResize = new ResizeObserver(scheduleMotion);
   motionResize.observe(root);
   motionResize.observe(page);
+  const slideResize = new ResizeObserver(relayout);
+  slideResize.observe(root);
+  document.fonts?.ready.then(relayout);
+  // Keyboard focus inside an off-screen panel brings that panel into view.
+  page.addEventListener('focusin', event => {
+    if (!stage) return;
+    const index = chapters.indexOf(event.target.closest('.reader-chapter'));
+    if (index >= 0 && index !== chapterAt(root.scrollTop)) root.scrollTop = slides.starts[index];
+  });
   const cleanupMotion = new MutationObserver(() => {
     if (!root.isConnected) {
       motionResize.disconnect();
+      slideResize.disconnect();
       cleanupMotion.disconnect();
-      reducedMotion.removeEventListener('change', scheduleMotion);
+      reducedMotion.removeEventListener('change', onMotionPreference);
       if (motionFrame) cancelAnimationFrame(motionFrame);
     }
   });
@@ -339,7 +424,13 @@ export async function mountReaderPreview({ client, userId }) {
       const meta = parseBookMetadata(lesson.raw_text);
       const sections = parseBookSections(lesson.raw_text);
       page.replaceChildren();
-      const cover = make('section', null, page, 'reader-chapter reader-cover');
+      page.style.height = '';
+      stage = null;
+      if (slideMode()) {
+        stage = make('div', null, page, 'reader-stage');
+      }
+      const host = stage || page;
+      const cover = make('section', null, host, 'reader-chapter reader-cover');
       const coverInner = make('div', null, cover, 'reader-chapter-inner');
       make('div', suggestion
         ? `Suggested Day ${suggestion.day} · ${formatBookDay(suggestion.day)}`
@@ -347,8 +438,8 @@ export async function mountReaderPreview({ client, userId }) {
       make('h1', readerTitle(meta.title || lesson.title || 'Untitled'), coverInner);
       const cue = make('button', 'Scroll to begin', coverInner, 'reader-scroll-cue');
       cue.type = 'button';
-      cue.onclick = () => cover.nextElementSibling?.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block:'start' });
-      const scripture = make('section', null, page, 'reader-chapter reader-scripture');
+      cue.onclick = () => scrollToChapter(1);
+      const scripture = make('section', null, host, 'reader-chapter reader-scripture');
       const scriptureInner = make('div', null, scripture, 'reader-chapter-inner');
       make('h2', 'Today’s Scripture', scriptureInner);
       const readings = make('div', null, scriptureInner, 'reader-ref reader-ref-list');
@@ -365,7 +456,7 @@ export async function mountReaderPreview({ client, userId }) {
       if (!verse && !readings.childElementCount) scripture.remove();
       const section = (heading, content, numbered = false, isThought = false) => {
         if (!content || (Array.isArray(content) && !content.length)) return;
-        const chapter = make('section', null, page, 'reader-chapter ' + (isThought ? 'reader-thought' : 'reader-meditation'));
+        const chapter = make('section', null, host, 'reader-chapter ' + (isThought ? 'reader-thought' : 'reader-meditation'));
         const block = make('div', null, chapter, 'reader-chapter-inner');
         const headingNode = make('h2', null, block);
         headingNode.append(sectionIcon(heading));
@@ -379,7 +470,7 @@ export async function mountReaderPreview({ client, userId }) {
       section('Reflection Questions', sections.numberedQuestions, true);
       section('Application', sections.application);
       section('Prayer', sections.prayer);
-      const ending = make('section', null, page, 'reader-chapter reader-ending');
+      const ending = make('section', null, host, 'reader-chapter reader-ending');
       const endingInner = make('div', null, ending, 'reader-chapter-inner');
       make('h2', 'Carry His mercy into your day.', endingInner);
       if (position < entries.length - 1) {
@@ -392,8 +483,12 @@ export async function mountReaderPreview({ client, userId }) {
       next.disabled = position === entries.length - 1;
       chapters = Array.from(page.querySelectorAll('.reader-chapter'));
       root.classList.add('reader-cinematic');
+      root.classList.toggle('reader-slides', Boolean(stage));
+      if (stage) for (const chapter of chapters) slideResize.observe(chapter.firstElementChild);
+      layoutSlides();
       scheduleMotion();
     }
+    rerender = () => { render(); root.scrollTop = 0; updateProgress(); };
     render();
   } catch (err) {
     if (root.isConnected) page.textContent = 'Daily Mercies could not load: ' + (err?.message || 'Unknown error');
