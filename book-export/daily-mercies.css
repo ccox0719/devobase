@@ -85,11 +85,11 @@ button:disabled { opacity:.38; cursor:default; }
 }
 
 /* Daily Mercies: contemplative, viewport-sized reading chapters. */
-.reader-preview { scroll-snap-type:y proximity; scroll-padding-top:0; scroll-padding-bottom:calc(59px + env(safe-area-inset-bottom)); }
+.reader-preview { scroll-snap-type:none; scroll-padding-top:0; scroll-padding-bottom:calc(59px + env(safe-area-inset-bottom)); }
 .reader-top { position:fixed; z-index:11; top:0; left:0; right:0; max-width:none; padding-bottom:8px; background:var(--bar); backdrop-filter:blur(16px); }
 .reader-bottom { z-index:11; }
 .reader-page { max-width:none; padding:0 0 calc(59px + env(safe-area-inset-bottom)); }
-.reader-chapter { min-height:calc(100vh - 59px - env(safe-area-inset-bottom)); min-height:calc(100dvh - 59px - env(safe-area-inset-bottom)); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:calc(80px + env(safe-area-inset-top)) 24px 52px; scroll-snap-align:start; }
+.reader-chapter { min-height:calc(100vh - 59px - env(safe-area-inset-bottom)); min-height:calc(100dvh - 59px - env(safe-area-inset-bottom)); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:calc(80px + env(safe-area-inset-top)) 24px 52px; scroll-snap-align:none; }
 .reader-chapter-inner { width:100%; max-width:592px; }
 .reader-cover, .reader-scripture, .reader-ending { text-align:center; }
 .reader-cover { background:radial-gradient(ellipse at 50% 25%,var(--wash),var(--paper) 75%); }
@@ -120,7 +120,7 @@ button:disabled { opacity:.38; cursor:default; }
 
 /* Scroll-driven motion, independent of CSS scroll-timeline support. */
 .reader-cinematic .reader-chapter { position:relative; isolation:isolate; overflow:clip; }
-.reader-cinematic .reader-chapter-inner { position:relative; z-index:1; opacity:var(--chapter-opacity,1); transform:translate3d(0,var(--chapter-y,0px),0) scale(var(--chapter-scale,1)); transform-origin:center; }
+.reader-cinematic .reader-chapter-inner { position:relative; z-index:1; opacity:var(--chapter-opacity,1); transform:translate3d(0,var(--chapter-y,0px),0); transform-origin:center; }
 .reader-cinematic .reader-chapter:focus-within .reader-chapter-inner { opacity:1; transform:none; }
 .reader-cinematic .reader-chapter::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0; background:linear-gradient(180deg,var(--paper),transparent 46%); opacity:calc((1 - var(--chapter-enter,1)) * .45); }
 .reader-cinematic .reader-scripture::before, .reader-cinematic .reader-ending::before { background:radial-gradient(ellipse at 50% 10%,#b69b7438,transparent 70%); opacity:var(--chapter-enter,1); }
@@ -135,13 +135,6 @@ button:disabled { opacity:.38; cursor:default; }
 .reader-ending .reader-action { background:#d7bb91; color:#211f1c; border-color:#d7bb91; }
 .reader-ending .reader-action:hover { background:#e5ddd0; }
 
-/* Slide mode: scroll down, chapters slide in sideways with layered parallax. */
-.reader-slides .reader-page { padding:0; }
-.reader-stage { position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden; }
-.reader-slides .reader-chapter { position:absolute; inset:0; min-height:0; height:100%; overflow:clip; padding:calc(80px + env(safe-area-inset-top)) 24px calc(91px + env(safe-area-inset-bottom)); scroll-snap-align:none; will-change:transform; box-shadow:-28px 0 56px #211f1c2e; }
-.reader-slides .reader-chapter-long { justify-content:flex-start; }
-.reader-slides .reader-chapter-inner { flex:none; will-change:transform,opacity; }
-.reader-slides .reader-chapter-inner h1, .reader-slides .reader-chapter-inner h2 { will-change:transform; }
-.reader-slides .reader-chapter::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; background:#141210; opacity:var(--slide-shade,0); }
-.reader-slides .reader-slide-off { opacity:0; pointer-events:none; }
-.reader-preview.reader-slides { scroll-snap-type:none; }
+
+/* Keep touch scrolling native in either direction. */
+.reader-preview { overflow-x:hidden; touch-action:pan-y pinch-zoom; }
