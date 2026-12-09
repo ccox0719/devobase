@@ -84,64 +84,79 @@ button:disabled { opacity:.38; cursor:default; }
   .reader-page { padding-top:30px; padding-inline:22px; }
 }
 
-/* Daily Mercies: contemplative, viewport-sized reading chapters. */
-.reader-preview { scroll-snap-type:y proximity; scroll-padding-top:0; scroll-padding-bottom:calc(59px + env(safe-area-inset-bottom)); }
-.reader-top { position:fixed; z-index:11; top:0; left:0; right:0; max-width:none; padding-bottom:8px; background:var(--bar); backdrop-filter:blur(16px); }
+/* Daily Mercies: a sideways pager. Swipe to move between chapters, scroll to read. */
+.reader-preview.reader-swipe { overflow:hidden; }
+.reader-top { position:fixed; z-index:11; top:0; left:0; right:0; max-width:none; padding-bottom:8px; background:var(--bar); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
 .reader-bottom { z-index:11; }
-.reader-page { max-width:none; padding:0 0 calc(59px + env(safe-area-inset-bottom)); }
-.reader-chapter { min-height:calc(100vh - 59px - env(safe-area-inset-bottom)); min-height:calc(100dvh - 59px - env(safe-area-inset-bottom)); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:calc(80px + env(safe-area-inset-top)) 24px 52px; scroll-snap-align:start; }
-.reader-chapter-inner { width:100%; max-width:592px; }
+.reader-page.reader-deck { position:absolute; inset:0; max-width:none; margin:0; padding:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.reader-deck::-webkit-scrollbar { display:none; }
+.reader-deck:focus { outline:none; }
+.reader-chapter { position:relative; isolation:isolate; flex:0 0 100%; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; scroll-snap-align:start; scroll-snap-stop:always; padding:calc(84px + env(safe-area-inset-top)) 24px calc(104px + env(safe-area-inset-bottom)); view-timeline:--page inline; }
+/* margin:auto centers short chapters and lets long ones start at the top and scroll. */
+.reader-chapter-inner { position:relative; z-index:1; width:100%; max-width:592px; margin:auto 0; flex:none; }
 .reader-cover, .reader-scripture, .reader-ending { text-align:center; }
-.reader-cover { background:radial-gradient(ellipse at 50% 25%,var(--wash),var(--paper) 75%); }
+.reader-cover { background:radial-gradient(ellipse at 50% 22%,var(--wash),var(--paper) 72%); }
 .reader-cover h1 { font-size:clamp(40px,9vw,76px); margin:18px 0 28px; }
-.reader-scroll-cue { color:var(--muted); font-size:13px; letter-spacing:.12em; text-transform:uppercase; margin-top:42px; }
-.reader-scroll-cue::after { content:"↓"; display:block; font-size:24px; margin-top:10px; }
-.reader-scripture { background:var(--wash); }
+.reader-scroll-cue { display:inline-block; border:0; background:transparent; padding:12px 20px; min-height:44px; border-radius:12px; color:var(--muted); font-size:13px; letter-spacing:.12em; text-transform:uppercase; margin-top:42px; }
+.reader-scroll-cue::after { content:"→"; display:block; font-size:24px; margin-top:8px; animation:mercies-nudge 2.8s ease-in-out infinite; }
+@keyframes mercies-nudge { 0%,100% { transform:translateX(0); opacity:.6; } 50% { transform:translateX(8px); opacity:1; } }
 .reader-scripture .reader-ref-list { justify-content:center; }
 .reader-scripture .reader-verse { background:transparent; border:0; padding:12px 0; font-size:clamp(25px,6vw,42px); line-height:1.48; text-wrap:pretty; }
 .reader-scripture .reader-verse small { margin-top:18px; }
 .reader-chapter h2 { margin:0 0 24px; }
 .reader-scripture h2, .reader-ending h2 { justify-content:center; }
-.reader-meditation { background:var(--panel); }
+.reader-thought, .reader-meditation { background:var(--panel); }
 .reader-meditation:nth-of-type(even) { background:var(--wash); }
 .reader-meditation h2 { font-size:clamp(23px,5vw,32px); }
 .reader-meditation .reader-prose, .reader-meditation ol { font-size:clamp(19px,4.8vw,24px); }
-.reader-ending { background:var(--wash); }
 .reader-ending h2 { font-size:clamp(32px,7vw,54px); text-wrap:balance; }
 .reader-ending .reader-action { padding:12px 24px; }
-@media (prefers-reduced-motion:reduce) { .reader-preview { scroll-snap-type:none; } }
-@media (max-width:480px) { .reader-page { padding:0 0 calc(59px + env(safe-area-inset-bottom)); } .reader-chapter { padding-inline:24px; } }
 
 /* Quiet Luxury: ivory, champagne, and warm charcoal. */
-.reader-cover { background:radial-gradient(ellipse at 50% 22%,var(--wash),var(--paper) 72%); }
-.reader-scripture { background:#211f1c; color:#f8f5ef; --accent:#d7bb91; --muted:#e5ddd0; --wash:#51483f; }
-.reader-ending { background:#211f1c; color:#f8f5ef; --accent:#d7bb91; --muted:#e5ddd0; --panel:#211f1c; --rule:#8e7b62; --ink:#f8f5ef; }
-:root[data-reader-theme=dark] .reader-scripture, :root[data-reader-theme=dark] .reader-ending { background:#36312c; }
-
-/* Scroll-driven motion, independent of CSS scroll-timeline support. */
-.reader-cinematic .reader-chapter { position:relative; isolation:isolate; overflow:clip; }
-.reader-cinematic .reader-chapter-inner { position:relative; z-index:1; opacity:var(--chapter-opacity,1); transform:translate3d(0,var(--chapter-y,0px),0) scale(var(--chapter-scale,1)); transform-origin:center; }
-.reader-cinematic .reader-chapter:focus-within .reader-chapter-inner { opacity:1; transform:none; }
-.reader-cinematic .reader-chapter::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0; background:linear-gradient(180deg,var(--paper),transparent 46%); opacity:calc((1 - var(--chapter-enter,1)) * .45); }
-.reader-cinematic .reader-scripture::before, .reader-cinematic .reader-ending::before { background:radial-gradient(ellipse at 50% 10%,#b69b7438,transparent 70%); opacity:var(--chapter-enter,1); }
-.reader-cinematic .reader-cover::before { display:none; }
-.reader-cinematic .reader-scroll-cue { display:inline-block; border:0; background:transparent; padding:12px 20px; min-height:44px; border-radius:12px; }
-.reader-cinematic .reader-scroll-cue::after { animation:mercies-breathe 2.8s ease-in-out infinite; }
-@keyframes mercies-breathe { 0%,100% { transform:translateY(0); opacity:.6; } 50% { transform:translateY(7px); opacity:1; } }
-@media (prefers-reduced-motion:reduce) { .reader-cinematic .reader-chapter-inner { opacity:1; transform:none; } .reader-cinematic .reader-scroll-cue::after { animation:none; } }
-
-.reader-cinematic .reader-scripture, .reader-cinematic .reader-ending { background:linear-gradient(155deg,#36312c,#211f1c 72%); }
-:root[data-reader-theme=dark] .reader-cinematic .reader-scripture, :root[data-reader-theme=dark] .reader-cinematic .reader-ending { background:linear-gradient(155deg,#36312c,#191715 72%); }
+.reader-scripture, .reader-ending { background:linear-gradient(155deg,#36312c,#211f1c 72%); color:#f8f5ef; --accent:#d7bb91; --muted:#e5ddd0; --wash:#51483f; --panel:#211f1c; --rule:#8e7b62; --ink:#f8f5ef; }
+:root[data-reader-theme=dark] .reader-scripture, :root[data-reader-theme=dark] .reader-ending { background:linear-gradient(155deg,#36312c,#191715 72%); }
+.reader-scripture::before, .reader-ending::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 50% 10%,#b69b7438,transparent 70%); }
 .reader-ending .reader-action { background:#d7bb91; color:#211f1c; border-color:#d7bb91; }
 .reader-ending .reader-action:hover { background:#e5ddd0; }
 
-/* Slide mode: scroll down, chapters slide in sideways with layered parallax. */
-.reader-slides .reader-page { padding:0; }
-.reader-stage { position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden; }
-.reader-slides .reader-chapter { position:absolute; inset:0; min-height:0; height:100%; overflow:clip; padding:calc(80px + env(safe-area-inset-top)) 24px calc(91px + env(safe-area-inset-bottom)); scroll-snap-align:none; will-change:transform; box-shadow:-28px 0 56px #211f1c2e; }
-.reader-slides .reader-chapter-long { justify-content:flex-start; }
-.reader-slides .reader-chapter-inner { flex:none; will-change:transform,opacity; }
-.reader-slides .reader-chapter-inner h1, .reader-slides .reader-chapter-inner h2 { will-change:transform; }
-.reader-slides .reader-chapter::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; background:#141210; opacity:var(--slide-shade,0); }
-.reader-slides .reader-slide-off { opacity:0; pointer-events:none; }
-.reader-preview.reader-slides { scroll-snap-type:none; }
+/* Where you are in today's devotional. */
+.reader-dots { position:fixed; z-index:11; left:0; right:0; bottom:calc(72px + env(safe-area-inset-bottom)); display:flex; justify-content:center; gap:7px; pointer-events:none; }
+.reader-dot { width:6px; height:6px; border-radius:3px; background:var(--accent); opacity:.3; transition:width .35s ease, opacity .35s ease; }
+.reader-dot.is-current { width:18px; opacity:.9; }
+
+/* Layered motion, driven by the swipe itself. Browsers without scroll-driven
+   animations simply page without the layers. */
+.reader-chapter::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; background:#141210; opacity:0; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reader-chapter-inner { animation:mercies-text linear both; animation-timeline:--page; }
+    .reader-chapter-inner > :is(h1, h2) { animation:mercies-head linear both; animation-timeline:--page; }
+    .reader-chapter::after { animation:mercies-shade linear both; animation-timeline:--page; }
+    .reader-scripture::before, .reader-ending::before { animation:mercies-glow linear both; animation-timeline:--page; }
+  }
+}
+/* Incoming text trails in from the right; outgoing text lingers, sinks, and fades. */
+@keyframes mercies-text {
+  entry 0% { transform:translate3d(30%,0,0) scale(.97); opacity:0; }
+  entry 70% { opacity:1; }
+  entry 100%, exit 0% { transform:none; opacity:1; }
+  exit 100% { transform:translate3d(48%,0,0) scale(.94); opacity:0; }
+}
+@keyframes mercies-head {
+  entry 0% { transform:translate3d(22%,0,0); }
+  entry 100%, exit 100% { transform:none; }
+}
+@keyframes mercies-shade {
+  entry 0%, exit 0% { opacity:0; }
+  exit 100% { opacity:.5; }
+}
+@keyframes mercies-glow {
+  entry 0% { opacity:0; }
+  entry 100%, exit 0% { opacity:1; }
+  exit 100% { opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .reader-scroll-cue::after { animation:none; }
+  .reader-deck { scroll-behavior:auto; }
+}
+@media (max-width:480px) { .reader-chapter { padding-inline:24px; } }
