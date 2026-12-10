@@ -4,6 +4,7 @@ const message = document.getElementById('readerMessage');
 const status = document.getElementById('readerStatus');
 const form = document.getElementById('readerSignIn');
 const install = document.getElementById('readerInstall');
+const apps = document.getElementById('readerApps');
 const themeKey = 'daily_mercies_theme';
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const installed = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
@@ -21,6 +22,7 @@ if (installed) message.querySelector('[data-reader-action="install"]').hidden = 
 document.addEventListener('click', event => {
   const action = event.target.closest('button[data-reader-action]')?.dataset.readerAction;
   if (action === 'install' && !install.open) install.showModal();
+  if (action === 'apps' && !apps.open) apps.showModal();
   if (action === 'theme') {
     savedTheme = document.documentElement.dataset.readerTheme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(themeKey, savedTheme); } catch {}
