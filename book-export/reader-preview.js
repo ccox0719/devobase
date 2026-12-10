@@ -229,6 +229,7 @@ export async function mountReaderPreview({ client, userId }) {
   const buttons = [
     ['↥', 'Install Daily Mercies', 'install'],
     ['◐', 'Toggle light or dark reading', 'theme'],
+    ['⋯', 'More apps', 'apps'],
   ];
   for (const [symbol, label, key] of buttons) {
     const button = make('button', symbol, tools, 'reader-tool');

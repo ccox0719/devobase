@@ -59,6 +59,11 @@ button:disabled { opacity:.38; cursor:default; }
 .reader-box::backdrop, .scripture-dialog::backdrop { background:var(--shade); }
 .reader-box h2, .scripture-head h2 { font:500 clamp(21px,5vw,30px)/1.22 var(--serif); margin:0 0 12px; }
 .reader-box p, .reader-box ol { margin:10px 0; }
+.reader-apps { list-style:none; margin:6px 0 16px; padding:0; }
+.reader-apps li { padding:10px 0; border-top:1px solid var(--rule); }
+.reader-apps li:first-child { border-top:0; }
+.reader-apps a { display:inline-block; min-height:28px; color:var(--accent); font:500 18px/1.4 var(--serif); }
+.reader-apps span { display:block; color:var(--ink); opacity:.75; font-size:15px; }
 .reader-box select { max-width:100%; width:100%; margin-bottom:12px; }
 .reader-action, .reader-box select, .reader-message input, .scripture-dialog button { border:1px solid var(--rule); border-radius:7px; background:var(--panel); color:var(--ink); padding:8px 12px; min-height:44px; }
 .reader-action:hover, .scripture-dialog button:hover { background:var(--wash); }

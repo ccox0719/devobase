@@ -336,6 +336,10 @@ textarea::placeholder { color: rgba(74,64,48,.32); font-style: italic; }
 .acct-drop-user { font-size: 12.5px; font-weight: 300; color: var(--ink2); padding-bottom: 10px; border-bottom: 1px solid var(--divider); }
 .acct-drop-user strong { font-weight: 500; color: var(--ink); }
 .acct-drop-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.acct-drop-apps-title { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.acct-drop-apps { display: flex; flex-direction: column; gap: 6px; }
+.acct-drop-apps a { color: var(--ink2); font-size: 13px; text-decoration: none; opacity: .8; padding: 4px 0; }
+.acct-drop-apps a:hover { opacity: 1; text-decoration: underline; }
 
 /* ══ Parse Modal ════════════════════════════════════════════════════════════ */
 .parse-modal {
@@ -1537,6 +1541,14 @@ function renderSignedOutLibrary() {
   document.getElementById('libGrid').innerHTML = '<div class="lib-empty"><p>Sign in to view your saved lessons</p></div>';
 }
 
+// Quiet links to the companion apps, at the bottom of the account menu.
+const OTHER_APPS_HTML = `
+      <div class="acct-drop-title acct-drop-apps-title">More apps</div>
+      <div class="acct-drop-apps">
+        <a href="https://dailylite.netlify.app">Daily Lite · daily Bible reading</a>
+        <a href="https://treasured-word.netlify.app">Treasured · Scripture memory by audio</a>
+      </div>`;
+
 function updateAuthUi() {
   const btn   = document.getElementById('acctBtn');
   const inner = document.getElementById('acctDropdownInner');
@@ -1550,7 +1562,7 @@ function updateAuthUi() {
       <div class="acct-drop-user">Signed in as<br><strong>${esc(currentUser.email || currentUser.id.slice(0,8))}</strong></div>
       <div class="acct-drop-actions">
         <button class="s-btn" onclick="signOut();closeAccountMenu()">Sign Out</button>
-      </div>`;
+      </div>${OTHER_APPS_HTML}`;
     closeAccountMenu();
   } else {
     btn.className   = 'acct-btn';
@@ -1569,7 +1581,7 @@ function updateAuthUi() {
         <button class="s-btn" onclick="signIn()">Sign In</button>
         <button class="s-btn" onclick="signUp()">Sign Up</button>
         <button class="s-btn" onclick="sendReset()">Reset</button>
-      </div>`;
+      </div>${OTHER_APPS_HTML}`;
   }
 }
 
